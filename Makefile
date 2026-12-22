@@ -25,6 +25,7 @@ test unit: ## the unit tests: no COBOL, offline, seconds
 	@scripts/test.sh unit
 
 e2e: ## the real tools on examples/ (needs cobc and Rust; fetches tools once)
+	@$(PYTHON) -m cobol_mcp setup
 	@scripts/test.sh e2e
 
 container: ## build the container, with all four compilers
