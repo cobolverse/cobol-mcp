@@ -1,0 +1,60 @@
+# The cobolverse AI Repository Standard (CARS), machine-readable part.
+# STANDARD.md explains each rule; tools/check_standard.py checks these.
+# A repository extends the standard; it doesn't remove rules from it.
+standard: cars/1
+
+required_files:
+  # CARS-K: machine-readable knowledge
+  - project.yaml
+  - AGENTS.md
+  # CARS-D: human documentation
+  - README.md
+  - CONTRIBUTING.md
+  - LICENSE
+  - SECURITY.md
+  - CHANGELOG.md
+  - docs/PRODUCT.md
+  - docs/ARCHITECTURE.md
+  - docs/DESIGN_DECISIONS.md
+  - docs/DEVELOPMENT.md
+  - docs/TESTING.md
+  - docs/GLOSSARY.md
+  - specs/README.md
+  # CARS-E: reproducible environment
+  - .devcontainer/devcontainer.json
+  - .editorconfig
+  - .gitignore
+  - .gitattributes
+  - .pre-commit-config.yaml
+  - Makefile
+  # CARS-Q / CARS-S: enforcement
+  - .github/workflows/ci.yml
+  - .github/workflows/security.yml
+  - .github/workflows/dependency-review.yml
+  - .github/dependabot.yml
+  - .github/rulesets/main.json
+  - .github/CODEOWNERS
+  - .github/PULL_REQUEST_TEMPLATE.md
+  - .gitleaks.toml
+  # CARS-V: verification of agent work
+  - schemas/agent-run.schema.json
+  - docs/AGENT-EVALS.md
+  - docs/OBSERVABILITY.md
+
+required_make_targets: [setup, build, test, lint, format, format-check, validate, report]
+
+agents_md_sections:
+  - Commands
+  - Where things live
+  - Coding standards
+  - Boundaries
+  - When you finish
+
+skill_sections: [Purpose, Procedure, Output, Restrictions]
+required_skills: [code-review, testing, debugging, documentation]
+required_roles: [architect, developer, reviewer]
+
+spdx_paths: [cobol_mcp, site, examples, tools, scripts, tests]
+spdx_suffixes: [.cbl, .cob, .cpy, .py, .sh, .yml]
+
+ci_must_run: [make validate]

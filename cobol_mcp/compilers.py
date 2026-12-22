@@ -78,7 +78,12 @@ LINE = re.compile(
     r"^(?P<file>[^\s:][^:]*):(?P<line>\d+):(?:(?P<col>\d+):)? ?"
     r"(?P<sev>fatal error|error|warning|note):? ?(?P<msg>.*?)"
     r"(?: \[(?:-W(?:error=)?)?(?P<code>[\w-]+)\])?$")
-RUST_LINE = re.compile(r"^error: line (?P<line>\d+): (?P<msg>.*)$")
+# cobol2rust: error: line 12: text      error: file:12: cobfront: text
+# ferrobol:   parse error: line 12: text   codegen error: line 12: text
+ERROR_FIRST = re.compile(
+    r"^(?:(?:parse|codegen) )?error: (?:line |(?P<file>[^\s:]+):)(?P<line>\d+):"
+    r"(?:(?P<col>\d+):)? (?:error: )?(?P<msg>.*)$")
+FERROBOL_SUMMARY = re.compile(r"\Acompiled \S+ \(\d+ data items, .*\)\n")
 NOISE = ("_FORTIFY_SOURCE", "location of the previous definition",
          "<command-line>")
 
@@ -89,13 +94,14 @@ def parse(text: str, ws: Workspace) -> tuple[list[dict], list[str]]:
     for line in ws.relabel(text).splitlines():
         if any(n in line for n in NOISE) or not line.strip():
             continue
-        m = LINE.match(line) or RUST_LINE.match(line)
+        m = LINE.match(line) or ERROR_FIRST.match(line)
         if not m:
             rest.append(line)
             continue
         g = m.groupdict()
         d = {"severity": (g.get("sev") or "error").replace("fatal ", ""),
-             "line": int(g["line"]), "message": g["msg"]}
+             "line": int(g["line"]),
+             "message": g["msg"].removeprefix("cobfront: ")}
         if g.get("col"):
             d["column"] = int(g["col"])
         if g.get("code"):
@@ -113,7 +119,8 @@ def parse(text: str, ws: Workspace) -> tuple[list[dict], list[str]]:
 
 def build(ws: Workspace, name: str, *, standard: str = "default",
           checks: bool = True, warnings: bool = True, link: bool = True,
-          quick: bool = False, timeout: float = 120, ctx: runner.Context | None = None) -> Build:
+          quick: bool = False, timeout: float = 120,
+          ctx: runner.Context | None = None) -> Build:
     """Compile. link=False only checks the program, where that's quicker;
     quick=True makes a slower program sooner."""
     ctx = ctx or runner.Context()
@@ -144,10 +151,12 @@ def build(ws: Workspace, name: str, *, standard: str = "default",
                           "-C", f"opt-level={0 if quick else 1}",
                           "-A", "warnings", "--crate-name", exe.name,
                           rs, "-o", str(exe)])
-    else:  # ferrobol compiles and runs in one go
+    else:  # ferrobol compiles into memory, again each time it runs
         if ws.modules:
             raise ToolError("ferrobol takes one program, without `modules`")
-        return Build(True, run=[compiler, str(ws.main)])
+        ws.gather_copybooks("copybooks")  # the one place it looks
+        steps.append([compiler, str(ws.main), "--no-run"])
+        run = [compiler, str(ws.main)]
 
     result = Build(True, run=run)
     for i, step in enumerate(steps):
@@ -194,6 +203,8 @@ def execute(ws: Workspace, b: Build, *, stdin: str = "",
     """Run what build() made, in its own directory, with a bare environment."""
     where = cwd or ws.dir / "run"
     where.mkdir(exist_ok=True)
-    return runner.run([*b.run, *(args or [])], cwd=where,
-                      env=runner.program_env(str(where)), stdin=stdin,
-                      timeout=timeout, ctx=ctx)
+    r = runner.run([*b.run, *(args or [])], cwd=where,
+                   env=runner.program_env(str(where)), stdin=stdin,
+                   timeout=timeout, ctx=ctx)
+    r.stderr = FERROBOL_SUMMARY.sub("", r.stderr)
+    return r

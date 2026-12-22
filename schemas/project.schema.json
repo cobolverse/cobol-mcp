@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/cobolverse/cobol-mcp/schemas/project.schema.json",
+  "title": "project.yaml",
+  "description": "Machine-readable project knowledge (STANDARD.md, CARS-K1).",
+  "type": "object",
+  "required": ["standard", "project", "commands", "architecture", "protected_paths"],
+  "additionalProperties": false,
+  "properties": {
+    "standard": {"type": "string", "pattern": "^cars/[0-9]+$"},
+    "project": {
+      "type": "object",
+      "required": ["name", "summary", "language", "license"],
+      "properties": {
+        "name": {"type": "string"},
+        "summary": {"type": "string"},
+        "language": {"type": "string"},
+        "dialect": {"type": "string"},
+        "source_format": {"enum": ["fixed", "free"]},
+        "license": {"type": "string"},
+        "owners": {"type": "array", "items": {"type": "string"}},
+        "repository": {"type": "string"}
+      }
+    },
+    "toolchain": {"type": "object", "additionalProperties": {"type": "string"}},
+    "commands": {
+      "type": "object",
+      "required": ["setup", "build", "test", "lint", "format", "validate"],
+      "additionalProperties": {"type": "string", "pattern": "^make [a-z][a-z0-9-]*$"}
+    },
+    "architecture": {
+      "type": "object",
+      "required": ["components", "constraints"],
+      "additionalProperties": false,
+      "properties": {
+        "components": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["name", "path", "kind", "depends_on"],
+            "additionalProperties": false,
+            "properties": {
+              "name": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
+              "path": {"type": "string"},
+              "kind": {"enum": ["copybook", "subprogram", "main", "test", "tool"]},
+              "description": {"type": "string"},
+              "depends_on": {"type": "array", "items": {"type": "string"}},
+              "forbidden_statements": {"type": "array", "items": {"type": "string"}}
+            }
+          }
+        },
+        "constraints": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["rule"],
+            "properties": {
+              "rule": {"enum": ["no_dependency", "no_cycles", "stdlib_only"]},
+              "from": {"type": "string"},
+              "to": {"type": "string"},
+              "in": {"type": "array", "items": {"type": "string"}},
+              "reason": {"type": "string"}
+            }
+          }
+        },
+        "entry_points": {"type": "array"}
+      }
+    },
+    "interfaces": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "kind", "spec", "stability"],
+        "properties": {
+          "name": {"type": "string"},
+          "kind": {"enum": ["call", "cli", "file", "api"]},
+          "record": {"type": "string"},
+          "spec": {"type": "string"},
+          "stability": {"enum": ["experimental", "stable", "deprecated"]}
+        }
+      }
+    },
+    "quality": {"type": "object"},
+    "specs": {"type": "object"},
+    "protected_paths": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["path", "why"],
+        "properties": {"path": {"type": "string"}, "why": {"type": "string"}}
+      }
+    },
+    "generated": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["path", "command"],
+        "properties": {"path": {"type": "string"}, "command": {"type": "string"}}
+      }
+    }
+  }
+}

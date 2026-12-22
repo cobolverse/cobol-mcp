@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cobol-mcp"
+description = "An MCP server for COBOL: compile, run, test, lint, explain, trace, compare and reduce"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+dynamic = ["version"]
+dependencies = []
+
+[project.scripts]
+cobol-mcp = "cobol_mcp.__main__:main"
+
+[project.urls]
+Homepage = "https://cobolverse.github.io/cobol-mcp/"
+Source = "https://github.com/cobolverse/cobol-mcp"
+
+[tool.setuptools]
+packages = ["cobol_mcp"]
+
+[tool.setuptools.dynamic]
+version = { attr = "cobol_mcp.__version__" }

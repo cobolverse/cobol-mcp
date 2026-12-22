@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cobol-mcp: let Claude run the COBOL</title>
+<meta name="description" content="An MCP server that lets Claude compile, run, test, explain, trace, compare and reduce COBOL with real compilers.">
+<link rel="canonical" href="https://cobolverse.github.io/cobol-mcp/">
+<meta name="theme-color" content="#17402F">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://cobolverse.github.io/cobol-mcp/">
+<meta property="og:title" content="Let Claude run the COBOL">
+<meta property="og:description" content="An MCP server with real compilers, a test runner, a tracer and a reducer.">
+<meta property="og:image" content="https://cobolverse.github.io/cobol-mcp/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Let Claude run the COBOL, above a green-striped printout with one line marked in red.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23fbfcf7' d='M0 0h32v32H0z'/%3E%3Cpath fill='%23cfe6d3' d='M0 0h32v8H0zM0 16h32v8H0z'/%3E%3Cpath fill='%23b3261e' d='M4 18h24v4H4z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@400;600&family=Spline+Sans:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="hero">
+  <nav aria-label="Main">
+    <a class="name" href="https://cobolverse.github.io/">cobolverse</a>
+    <a href="#install">Install</a>
+    <a href="#tools">Tools</a>
+    <a href="https://github.com/cobolverse/cobol-mcp">GitHub</a>
+  </nav>
+  <h1>Let Claude run the COBOL.</h1>
+  <p class="lede">A model that writes COBOL is guessing until something runs it. cobol-mcp is an MCP server that gives it real compilers, a test runner, a tracer and a reducer, so it can check.</p>
+  <div class="command">
+    <pre tabindex="0"><code>claude mcp add cobol -- docker run -i --rm --network none ghcr.io/cobolverse/cobol-mcp</code></pre>
+    <button type="button" data-copy>Copy</button>
+  </div>
+</header>
+
+<main>
+<section class="show" aria-labelledby="show-title">
+  <div class="show-head">
+    <h2 id="show-title">Ask about a program</h2>
+    <p>Two small programs, eight questions. Every answer was given by the server when this page was built, and the red lines are the ones it points to.</p>
+  </div>
+  <div class="desk">
+    <ol class="choices">
+@@CHOICES@@
+    </ol>
+    <div class="scenes">
+@@SCENES@@
+    </div>
+  </div>
+</section>
+
+<section class="install" id="install" aria-labelledby="install-title">
+  <h2 id="install-title">Install</h2>
+  <div class="ways">
+    <div>
+      <h3>In a container</h3>
+      <p>Four compilers and every tool are inside. The COBOL it runs can reach neither your files nor your network. To let it read the current project, mount it read-only:</p>
+      <div class="command"><pre tabindex="0"><code>claude mcp add cobol -- docker run -i --rm --network none -v "$PWD:/work:ro" ghcr.io/cobolverse/cobol-mcp</code></pre><button type="button" data-copy>Copy</button></div>
+    </div>
+    <div>
+      <h3>On your computer</h3>
+      <p>With <a href="https://docs.astral.sh/uv/">uv</a>. The first command installs GnuCOBOL and Rust and builds the tools, which takes a minute or two.</p>
+      <div class="command"><pre tabindex="0"><code>uvx --from git+https://github.com/cobolverse/cobol-mcp cobol-mcp setup --system
+claude mcp add cobol -- uvx --from git+https://github.com/cobolverse/cobol-mcp cobol-mcp</code></pre><button type="button" data-copy>Copy</button></div>
+      <p>This way is not a sandbox: a COBOL program can open any file you can. Use the container for programs you don't trust.</p>
+    </div>
+  </div>
+  <p>Any other MCP client works too. The <a href="https://github.com/cobolverse/cobol-mcp#install">README</a> has the settings for Claude Desktop.</p>
+</section>
+
+<section class="tools" id="tools" aria-labelledby="tools-title">
+  <h2 id="tools-title">The tools</h2>
+  <dl>
+@@TOOLS@@
+  </dl>
+  <p>They work on a copy and never change your files. The work is done by <a href="https://github.com/cobolverse/cutlass">cutlass</a>, <a href="https://github.com/cobolverse/cobcov">cobcov</a>, <a href="https://github.com/cobolverse/cobredef">cobredef</a>, <a href="https://github.com/cobolverse/cobprune">cobprune</a>, <a href="https://github.com/cobolverse/cobfront">cobfront</a>, <a href="https://github.com/cobolverse/cobls">cobls</a>, <a href="https://github.com/cobolverse/cobrewind">cobrewind</a>, <a href="https://github.com/cobolverse/cobreduce">cobreduce</a> and <a href="https://github.com/cobolverse/cobol2rust">cobol2rust</a>. To use them yourself from a terminal, there is <a href="https://github.com/cobolverse/corn">corn</a>.</p>
+</section>
+</main>
+
+<footer>
+  <p>cobol-mcp @@VERSION@@. Page built with @@BUILT@@. MIT licensed.</p>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>

@@ -141,9 +141,6 @@ def outcome(r: runner.Result, ws: Workspace, timeout: float) -> dict:
 
 def compile_cobol(ws: Workspace, a: dict, ctx) -> dict:
     name = a.get("compiler", "gnucobol")
-    if name == "ferrobol":
-        raise ToolError("ferrobol compiles a program as it runs it: use"
-                        " run_cobol with it")
     b = compilers.build(ws, name, standard=a.get("standard", "default"),
                         link=name == "cobol2rust", ctx=ctx)
     return {"compiles": b.ok, "compiler": name, **diagnostics(b)}
@@ -209,8 +206,12 @@ def compare(ws: Workspace, a: dict, ctx) -> dict:
             entry.update(outcome(r, ws, timeout))
             said[name] = (r.stdout, r.returncode)
         results.append(entry)
-    out: dict = {"agree": len(said) == len(results)
-                 and len(set(said.values())) == 1, "results": results}
+    out: dict = {"agree": len(set(said.values())) == 1 if len(said) > 1
+                 else None}
+    rejected = [r["compiler"] for r in results if not r["compiles"]]
+    if rejected:
+        out["rejected_by"] = rejected
+    out["results"] = results
     first = next(iter(said), None)
     for name, (text, rc) in said.items():
         if (text, rc) != said[first]:
@@ -549,10 +550,11 @@ def toolchain(a: dict, ctx) -> dict:
             out["compilers"][name] = {"installed": False,
                                       "how": compilers.INSTALL[name]}
         else:
-            r = runner.run([path, "--version"], timeout=20, ctx=ctx)
-            out["compilers"][name] = {
-                "installed": True,
-                "version": corn.first_line(r.stdout or r.stderr)}
+            out["compilers"][name] = {"installed": True}
+            if name != "ferrobol":  # it has no --version
+                r = runner.run([path, "--version"], timeout=20, ctx=ctx)
+                out["compilers"][name]["version"] = corn.first_line(
+                    r.stdout or r.stderr)
     out["tools"] = {
         t.name: {"about": t.about, "ready": corn.is_ready(t)}
         for t in corn.TOOLS.values() if t.name != "cobpkg"}
@@ -598,9 +600,7 @@ TOOLS = [
          " without running it. Returns each error and warning with its line"
          " number and source line. gnucobol is the reference; the others"
          " show whether a program is portable.",
-         {**PROGRAM, **MODULES, "compiler": {
-             **COMPILER, "enum": [n for n in compilers.NAMES
-                                  if n != "ferrobol"]},
+         {**PROGRAM, **MODULES, "compiler": COMPILER,
           "standard": {"type": "string", "enum": list(compilers.STANDARDS),
                        "description": "GnuCOBOL dialect (cobc -std)."}},
          compile_cobol),
@@ -661,7 +661,8 @@ TOOLS = [
          "Build and run one program with several COBOL compilers and say"
          " whether they agree, with the first line that differs. When they"
          " don't, either a compiler has a bug or the program relies on"
-         " undefined behaviour.",
+         " undefined behaviour. Compilers that turn the program down are in"
+         " `rejected_by` and don't count.",
          {**PROGRAM, **RUNNING, "compilers": {
              "type": "array", "items": COMPILER, "description":
              "Default: every one that is installed."}},

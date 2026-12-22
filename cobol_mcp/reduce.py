@@ -75,7 +75,8 @@ def examine(ws: Workspace, q: dict, ctx=None) -> tuple[bool, dict]:
         b = make(names[0])
         if b.ok:
             return False, {"why": f"{names[0]} accepts the program"}
-        return _said(match, [e["message"] for e in b.errors] or [b.output])
+        return _turned_down(match, q.get("also"),
+                            [e["message"] for e in b.errors] or [b.output])
 
     if kind == "only_one_rejects":
         good, bad = make(names[0]), make(names[1])
@@ -83,8 +84,9 @@ def examine(ws: Workspace, q: dict, ctx=None) -> tuple[bool, dict]:
             return False, {"why": f"{names[0]} rejects the program too"}
         if bad.ok:
             return False, {"why": f"{names[1]} accepts the program"}
-        return _said(match, [e["message"] for e in bad.errors]
-                     or [bad.output])
+        return _turned_down(match, q.get("also"),
+                            [e["message"] for e in bad.errors]
+                            or [bad.output])
 
     first = make(names[0])
     if not first.ok:
@@ -137,6 +139,19 @@ def _first(b: compilers.Build) -> str:
     return b.errors[0]["message"] if b.errors else b.output[:300]
 
 
+def _turned_down(match, also, messages: list[str]) -> tuple[bool, dict]:
+    """A smaller program may lose errors, but not gain new ones."""
+    shows, facts = _said(match, messages)
+    if shows and also is None:
+        facts["also"] = sorted({pin(m) for m in messages})
+    elif shows:
+        for m in messages:
+            if not match.search(m) and not any(re.fullmatch(p, m, re.S)
+                                               for p in also):
+                return False, {"why": "it has a new error", "saw": m}
+    return shows, facts
+
+
 def _said(match, messages: list[str], strip=False) -> tuple[bool, dict]:
     if match is None:
         text = messages[0]
@@ -171,7 +186,8 @@ def reduce(ws: Workspace, q: dict, seconds: float, jobs: int,
         raise ToolError("nothing to reduce: " + facts.pop("why")
                         + "".join(f"\n{k}: {v}" for k, v in facts.items()))
     # Hold on to this problem, so it can't turn into an easier one.
-    q = {**q, **{k: facts[k] for k in ("match", "shape") if k in facts}}
+    q = {**q, **{k: facts[k] for k in ("match", "shape", "also")
+                if k in facts}}
     before = ws.text
     best = ws.dir / "best.cbl"
     shutil.copyfile(ws.main, best)

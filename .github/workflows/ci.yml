@@ -1,0 +1,127 @@
+# CI is the authority: an agent (or a person) can say a change works; these
+# jobs show it. Every job runs a make target, so anyone can run the same
+# check locally. The ruleset (.github/rulesets/main.json) makes the jobs
+# marked "required" block merging.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled, edited]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  APT_PACKAGES: python3-yaml python3-jsonschema shellcheck
+
+jobs:
+  validate:  # required
+    name: validate (format, lint, architecture, specs, standard, build, test)
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Toolchain
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq $APT_PACKAGES
+      - name: make validate
+        run: make validate
+      - name: Summary
+        if: always()
+        run: python3 tools/ci_summary.py >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: test-results
+          path: |
+            build/test-results/
+            build/validate.json
+            build/architecture.json
+
+  e2e:  # required
+    name: end to end (the real tools, at the pinned commits)
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Toolchain
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq gnucobol3 gcobol-16 rustc cargo
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.corn
+          key: corn-tools-${{ runner.os }}-${{ hashFiles('cobol_mcp/corn.py') }}
+      - name: make e2e
+        run: make e2e
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: e2e-results
+          path: build/test-results/
+
+  container:
+    name: the container (four compilers, no network)
+    runs-on: ubuntu-26.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          load: true
+          tags: cobol-mcp
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: The end-to-end tests, inside it
+        run: make e2e-container
+
+  evals:
+    name: agent evals still valid
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Toolchain
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq $APT_PACKAGES
+      - name: make eval-selfcheck
+        run: make eval-selfcheck
+
+  pull-request:  # required
+    name: pull request (title, protected paths, agent report)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Toolchain
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq python3-yaml python3-jsonschema
+      - name: Conventional Commits title
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: python3 tools/check_pr.py title "$TITLE"
+      - name: Protected paths need a maintainer's label
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+        run: python3 tools/check_pr.py protected "$BASE" "$LABELS"
+      - name: Agent run reports are valid
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: python3 tools/agent_report.py check --base "$BASE"

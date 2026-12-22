@@ -1,0 +1,36 @@
+# pre-commit install   (make setup does it when pre-commit is available)
+# Fast local checks before each commit; CI runs the full set.
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-yaml
+      - id: check-json
+      - id: check-merge-conflict
+      - id: check-added-large-files
+        args: [--maxkb=500]
+      - id: end-of-file-fixer
+        exclude: ^evals/.*\.patch$
+      - id: trailing-whitespace
+        exclude: ^evals/.*\.patch$
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+  - repo: https://github.com/DavidAnson/markdownlint-cli2
+    rev: v0.25.0
+    hooks:
+      - id: markdownlint-cli2
+  - repo: local
+    hooks:
+      - id: house-style
+        name: house style
+        entry: python3 tools/house_style.py
+        language: system
+        pass_filenames: false
+      - id: generated-files
+        name: generated files are current
+        entry: python3 tools/sync_agents.py --check
+        language: system
+        pass_filenames: false
+        files: ^(\.agents|\.github/agents|\.claude)/

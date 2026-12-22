@@ -169,6 +169,22 @@ class Reducing(unittest.TestCase):
         self.assertNotEqual(reduce.shape("1", "-1"), reduce.shape("1", "2"))
         self.assertEqual(reduce.shape("1", ""), ["9", "<nothing>"])
 
+    def test_no_new_errors(self):
+        """TC-RED-003"""
+        first = ["'X' is not defined", "syntax error, unexpected 7"]
+        shows, facts = reduce._turned_down(None, None, first)
+        self.assertTrue(shows)
+        match, also = re.compile(facts["match"]), facts["also"]
+        for messages, want in (
+                (["'Y' is not defined"], True),
+                (["syntax error, unexpected 9", "'Y' is not defined"], True),
+                (["syntax error, unexpected 9"], False),
+                (["PROGRAM-ID header missing", "'Y' is not defined"],
+                 False)):
+            with self.subTest(messages):
+                self.assertEqual(
+                    reduce._turned_down(match, also, messages)[0], want)
+
 
 def para(name, *stmts):
     return {"name": name, "pos": {"line": 1, "col": 8, "file": 0},

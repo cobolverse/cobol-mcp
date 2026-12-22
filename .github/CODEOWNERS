@@ -1,0 +1,13 @@
+# Who must review what. With the ruleset's "require review from code owners",
+# these paths can't change without an owner's approval.
+*                         @iladin
+
+# Protected paths (project.yaml: protected_paths): policy, CI and the checks.
+/.github/                 @iladin
+/.claude/                 @iladin
+/project.yaml             @iladin
+/standard.yaml            @iladin
+/STANDARD.md              @iladin
+/tools/                   @iladin
+/evals/                   @iladin
+/SECURITY.md              @iladin

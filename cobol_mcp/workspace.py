@@ -40,6 +40,18 @@ class Workspace:
     def include_flags(self) -> list[str]:
         return [a for d in self.includes for a in ("-I", str(d))]
 
+    def gather_copybooks(self, name: str) -> None:
+        """All the copybooks in one directory beside the program."""
+        where = self.dir / name
+        if where.exists():
+            return
+        where.mkdir()
+        for d in self.includes:
+            for f in d.iterdir():
+                link = where / f.name
+                if f.is_file() and not link.is_symlink():
+                    link.symlink_to(f)
+
     def relabel(self, text: str) -> str:
         """Scratch paths back into the names the caller knows."""
         for real, shown in sorted(self.labels.items(), key=lambda kv:
