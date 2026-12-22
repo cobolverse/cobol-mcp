@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """TC-RED-001, for the grader: examine() with a stand-in compiler."""
 
 import unittest
