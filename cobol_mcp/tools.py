@@ -243,8 +243,8 @@ def test_cobol(ws: Workspace, a: dict, ctx, opener: Opener) -> dict:
     suite = ws.dir / "suite.cut"
     workspace.write_text(suite, text)
     flags = [str(suite), "--program", str(ws.main), *ws.include_flags,
-             "--format", "free" if ws.free else "fixed",
-             "--timeout", str(a.get("timeout_seconds", 10))]
+             "--format", "free" if ws.free else "fixed"]
+    seconds = a.get("timeout_seconds", 10)
     ctx.progress("Running the tests")
     junit = ws.dir / "junit.xml"
     if name == "cobol2rust":
@@ -253,7 +253,8 @@ def test_cobol(ws: Workspace, a: dict, ctx, opener: Opener) -> dict:
         flags += ["--ferrobol", found]
     checks = ["--cobc-flags=-debug"] if name == "gnucobol" else []
     r = toolbox.run("cutlass", [*flags, *checks, "-c", name, "--junit",
-                                str(junit)], timeout=290, ctx=ctx,
+                                str(junit), *patience(name, seconds)],
+                    timeout=290, ctx=ctx,
                     cwd=ws.dir, extra={"GCOBOL": found}
                     if name == "gcobol" else None)
     if not junit.is_file():
@@ -261,8 +262,16 @@ def test_cobol(ws: Workspace, a: dict, ctx, opener: Opener) -> dict:
                         + tidy(ws, r.stderr or r.stdout))
     out = read_junit(junit, ws)
     if a.get("coverage"):
-        out["coverage"] = coverage(ws, flags, ctx)
+        out["coverage"] = coverage(
+            ws, [*flags, *patience("cobol2rust", seconds)], ctx)
     return out
+
+
+def patience(compiler: str, seconds: float) -> list[str]:
+    """cutlass has one limit, for compiling and for running. A compiler can
+    take a while the first time a computer starts it, rustc above all."""
+    return ["--timeout",
+            str(seconds + (80 if compiler == "cobol2rust" else 20))]
 
 
 def tidy(ws: Workspace, text: str) -> str:
@@ -302,7 +311,10 @@ def coverage(ws: Workspace, flags: list[str], ctx) -> dict:
     try:
         report = json.loads(r.stdout)
     except json.JSONDecodeError:
-        why = re.findall(r"^\s*error: .*$", ran.stdout + ran.stderr, re.M)
+        said = ran.stdout + ran.stderr
+        if ran.timed_out or "timed out" in said:
+            return {"unavailable": "it took too long; try again"}
+        why = re.findall(r"^\s*error: .*$", said, re.M)
         return {"unavailable": "cobol2rust, which measures coverage, cannot"
                 " compile this program: "
                 + (why[0].strip() if why else tidy(ws, ran.stdout)[-300:])}

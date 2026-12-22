@@ -55,6 +55,7 @@ has one. Paths are under `tests/`.
 | TC-DIFF-002 | Compilers that don't | the first line that differs | `e2e/test_real_tools.py` |
 | TC-UNIT-001 | Passing unit tests with coverage | 2 passed, 7 of 14 lines, which didn't run | `e2e/test_real_tools.py` |
 | TC-UNIT-002 | A failing unit test | its name and the values | `e2e/test_real_tools.py` |
+| TC-UNIT-003 | A compiler that starts slowly | more time than the tests get; if it still runs out, `coverage` says so | `unit/test_parts.py` |
 | TC-LINT-001 | Data nothing uses | a warning on its line | `e2e/test_real_tools.py` |
 | TC-LINT-002 | A linter that can't read the program | `not_checked` | `e2e/test_real_tools.py` |
 | TC-EXPL-001 | A whole program | what performs what, the paragraph that never runs, record size | `e2e/test_real_tools.py` |

@@ -8,6 +8,7 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from cobol_mcp import compilers, explain, reduce, runner, tools, workspace
 from cobol_mcp.workspace import Opener, ToolError
@@ -152,6 +153,31 @@ class Arguments(unittest.TestCase):
         self.assertLess(len(s), 21_000)
         self.assertTrue(s.startswith("a") and s.endswith("z"))
         self.assertEqual(tools.clip("short"), "short")
+
+
+class UnitTesting(unittest.TestCase):
+    def test_a_slow_compiler_gets_time(self):
+        """TC-UNIT-003"""
+        calls = []
+
+        def tool(name, args, **more):
+            calls.append(float(args[args.index("--timeout") + 1])
+                         if "--timeout" in args else None)
+            if "--junit" in args:
+                Path(args[args.index("--junit") + 1]).write_text(
+                    "<testsuites/>")
+            return runner.Result(1, "timed out after 81s", "", 1.0)
+
+        with mock.patch.multiple(tools.toolbox, run=tool,
+                                 ensure=lambda name: Path(name)), \
+                mock.patch.object(compilers, "need", lambda name: name):
+            r = tools.call("test_cobol", {
+                "source": FIXED, "suite": "x", "coverage": True,
+                "timeout_seconds": 1}, Opener([Path.cwd()]),
+                runner.Context())
+        self.assertGreaterEqual(calls[0], 20)
+        self.assertGreaterEqual(calls[1], 60)
+        self.assertIn("too long", r["coverage"]["unavailable"])
 
 
 class Reducing(unittest.TestCase):
