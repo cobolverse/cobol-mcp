@@ -1,0 +1,10 @@
+build/
+__pycache__/
+*.pyc
+*.egg-info/
+dist/
+.env
+.env.*
+*.pem
+*.key
+.eval-result.json
