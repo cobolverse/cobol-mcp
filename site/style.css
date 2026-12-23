@@ -1,0 +1,123 @@
+/* SPDX-License-Identifier: MIT */
+/* Green-striped printer paper on a dark green desk. Red is only ever the
+   line an answer points to. */
+:root {
+  --desk: #17402f;
+  --desk-deep: #0f2e22;
+  --paper: #fbfcf7;
+  --stripe: #dcedde;
+  --ink: #1b2620;
+  --quiet: #51635a;
+  --rule: #b9cfbf;
+  --red: #b3261e;
+  --on-desk: #eef5ec;
+  --on-desk-quiet: #b7cfc0;
+  --row: 1.5rem;
+  --mono: "Spline Sans Mono", ui-monospace, Menlo, Consolas, monospace;
+  --sans: "Spline Sans", system-ui, sans-serif;
+  --side: clamp(1rem, 5vw, 5rem);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 1.0625rem/1.6 var(--sans);
+}
+h1, h2, h3 { line-height: 1.1; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2.6rem, 7.5vw, 5.75rem); letter-spacing: -.035em; max-width: 12ch; }
+h2 { font-size: clamp(1.8rem, 3.5vw, 2.6rem); letter-spacing: -.02em; }
+h3 { font-size: 1.35rem; letter-spacing: -.01em; }
+p { margin: 0; max-width: 62ch; }
+a { color: inherit; text-underline-offset: .2em; }
+:focus-visible { outline: 3px solid #e0a100; outline-offset: 3px; }
+
+.hero, .show { background: var(--desk); color: var(--on-desk); padding-inline: var(--side); }
+.hero { padding-block: 1.25rem 3.5rem; }
+nav { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; margin-bottom: clamp(3rem, 9vw, 6.5rem); }
+nav a { text-decoration: none; padding: .4rem 0; }
+nav a:hover { text-decoration: underline; }
+.name { font-weight: 700; margin-right: auto; }
+.lede { font-size: 1.25rem; line-height: 1.5; margin: 1.5rem 0 2rem; color: var(--on-desk); max-width: 50ch; }
+
+.command { display: flex; align-items: stretch; max-width: 60rem; border: 1px solid var(--on-desk-quiet); }
+.command pre { flex: 1; min-width: 0; margin: 0; padding: .8rem 1rem; overflow-x: auto; font: .9rem/1.6 var(--mono); }
+.command code { font: inherit; }
+button { border: 0; padding: 0 1.1rem; min-width: 5.5rem; background: var(--on-desk); color: var(--desk-deep); font: 500 .95rem var(--sans); cursor: pointer; }
+button:hover { background: #fff; }
+
+.show { background: var(--desk-deep); padding-block: 3.5rem 4.5rem; }
+.show-head { display: grid; gap: .8rem; margin-bottom: 2rem; }
+.show-head p { color: var(--on-desk-quiet); }
+.desk { display: grid; gap: 1.5rem; }
+.choices { list-style: none; margin: 0; padding: 0; }
+.choices a { display: block; padding: .65rem .9rem; text-decoration: none; border-left: 3px solid transparent; color: var(--on-desk-quiet); }
+.choices a:hover { color: #fff; }
+.choices a[aria-current] { color: #fff; border-color: var(--on-desk); background: var(--desk); }
+.scenes { min-width: 0; display: grid; gap: 3rem; }
+.js .scene:not(.on) { display: none; }
+.scene { min-width: 0; }
+.ask { display: grid; gap: .6rem; margin-bottom: 1.25rem; }
+.js .ask { min-height: 8.5rem; align-content: start; }
+.call { font: .9rem/1.6 var(--mono); color: var(--on-desk-quiet); overflow-wrap: anywhere; max-width: none; }
+.call b { color: #fff; font-weight: 600; }
+.arg { margin-left: .6rem; }
+
+/* The printout: holes down both sides, a stripe every third line. */
+.listing {
+  --hole: radial-gradient(circle at 50% 50%, var(--desk-deep) 0 .3rem, transparent .34rem);
+  background:
+    var(--hole) left 0 top 0 / 1.8rem var(--row) repeat-y,
+    var(--hole) right 0 top 0 / 1.8rem var(--row) repeat-y,
+    var(--paper);
+  color: var(--ink);
+  padding-inline: 1.8rem;
+  font: .875rem/var(--row) var(--mono);
+}
+.paper-head { display: flex; justify-content: space-between; max-width: none; height: calc(var(--row) * 2); align-items: center; border-bottom: 1px solid var(--rule); color: var(--quiet); padding-inline: .75rem; }
+.listing ol { list-style: none; margin: 0; padding: 0; overflow-x: auto; }
+.listing li { display: flex; height: var(--row); min-width: max-content; }
+.listing li:nth-child(6n+1), .listing li:nth-child(6n+2), .listing li:nth-child(6n+3) { background: var(--stripe); }
+.n { flex: none; width: 3rem; padding-right: 1rem; text-align: right; color: var(--quiet); user-select: none; }
+.listing code { font: inherit; white-space: pre; padding-right: 1rem; }
+.listing li.mark:nth-child(n) { background: var(--red); color: #fff; }
+.listing .mark .n { color: #fff; }
+.answer { border: 1px solid var(--desk); border-top: 0; background: var(--desk); }
+.answer summary { padding: .7rem 1rem; cursor: pointer; }
+.answer pre { margin: 0; padding: 0 1rem 1rem; max-height: 28rem; overflow: auto; font: .82rem/1.55 var(--mono); }
+
+.install, .tools { padding: 4rem var(--side); display: grid; gap: 1.5rem; }
+.install .command { border-color: var(--rule); margin-top: 1rem; }
+.install button { background: var(--desk); color: #fff; }
+.install button:hover { background: var(--desk-deep); }
+.ways { display: grid; gap: 2.5rem; }
+.ways > div { min-width: 0; }
+.ways p { margin-top: .7rem; }
+.tools { background: var(--stripe); }
+.tools dl { margin: 0; display: grid; border-top: 1px solid var(--rule); }
+.tools dl div { display: grid; gap: .1rem 2rem; padding: .9rem 0; border-bottom: 1px solid var(--rule); }
+dt { font: 600 .95rem/1.7 var(--mono); }
+dd { margin: 0; max-width: 62ch; }
+footer { padding: 2rem var(--side); color: var(--quiet); font-size: .95rem; }
+
+@media (min-width: 60rem) {
+  .desk { grid-template-columns: 17rem minmax(0, 1fr); gap: 2.5rem; }
+  .choices { position: sticky; top: 1rem; align-self: start; }
+  .ways { grid-template-columns: 1fr 1fr; }
+  .tools dl div { grid-template-columns: 17rem 1fr; }
+}
+@media (max-width: 59.99rem) {
+  .js .choices { display: flex; overflow-x: auto; gap: .25rem; margin-inline: calc(-1 * var(--side)); padding-inline: var(--side); scrollbar-width: thin; }
+  .js .choices li { flex: none; }
+  .js .choices a { border-left: 0; border-bottom: 3px solid transparent; }
+  .js .ask { min-height: 0; }
+}
+@media (max-width: 34rem) {
+  .command { flex-direction: column; }
+  button { padding: .75rem; }
+  .listing { font-size: .8rem; }
+  .n { width: 2.4rem; padding-right: .7rem; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+@media print { .listing .mark { outline: 2px solid var(--red); } }

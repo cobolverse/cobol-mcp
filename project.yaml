@@ -1,0 +1,123 @@
+# project.yaml: what this repository is, for machines.
+#
+# Humans read README.md and docs/. Agents read this first: it says what the
+# components are, which may depend on which, how to run every check, and
+# which paths need a human's approval. The checks read it too, so it can't
+# drift from the code without CI failing:
+#   tools/check_architecture.py  components, depends_on, constraints
+#   tools/check_specs.py         specs and their test cases
+#   tools/check_standard.py      standard, commands
+# Schema: schemas/project.schema.json (make check-project validates it).
+
+standard: cars/1  # STANDARD.md, the cobolverse AI Repository Standard
+
+project:
+  name: cobol-mcp
+  summary: >-
+    An MCP server that lets Claude, or any MCP client, compile, run, test,
+    explain and reduce COBOL with the cobolverse tools.
+  language: python
+  license: MIT
+  owners: ["@iladin"]
+  repository: https://github.com/cobolverse/cobol-mcp
+
+toolchain:
+  python: ">=3.11"      # the server needs only the standard library
+  cobc: ">=3.1 <4"      # what it drives; the unit tests don't need it
+  # The cobolverse tools are pinned in cobol_mcp/corn.py (TOOLS), nowhere else.
+
+# The whole interface. Every command is a make target; CI runs the same ones.
+commands:
+  setup: make setup
+  build: make build
+  test: make test
+  e2e: make e2e               # the real tools; needs cobc, Rust and network
+  container: make container
+  e2e_container: make e2e-container   # with gcobol and ferrobol too
+  lint: make lint
+  format: make format
+  format_check: make format-check
+  architecture: make check-architecture
+  site: make site
+  validate: make validate     # everything required offline; before every PR
+  eval_selfcheck: make eval-selfcheck
+
+architecture:
+  components:
+    - name: server
+      path: cobol_mcp
+      kind: main
+      description: The server and its tools. corn.py inside it is a copy.
+      depends_on: []
+    - name: site
+      path: site
+      kind: tool
+      description: >-
+        The GitHub Pages site. build.py calls the tools on examples/ and puts
+        their real answers on the page.
+      depends_on: [server]
+    - name: tests
+      path: tests
+      kind: test
+      description: Unit tests without COBOL, end-to-end tests over stdio.
+      depends_on: [server]
+
+  constraints:
+    - rule: stdlib_only
+      in: [server, site, tests]
+      reason: a client starts the server with whatever Python is there.
+    - rule: no_dependency
+      from: server
+      to: "*"
+      reason: the server is installed alone.
+    - rule: no_cycles
+
+  entry_points:
+    - program: cobol-mcp
+      component: server
+      binary: cobol_mcp/__main__.py
+
+# Public interfaces. Changing a stable one is a breaking change: it needs a
+# spec in specs/proposed/, the owners' approval and a major version bump.
+interfaces:
+  - name: cobol-mcp
+    kind: api
+    spec: specs/implemented/cobol-mcp/SPEC.md
+    stability: experimental
+
+quality:
+  warnings_are_errors: true
+
+specs:
+  root: specs
+  test_case_pattern: "TC-[A-Z]+-[A-Z0-9]+"
+
+# Agents must not change these without a human's approval. CODEOWNERS and the
+# protected-paths CI job enforce it; .claude/hooks/guard.py stops Claude Code
+# editing them at all unless the person sets COB_ALLOW_PROTECTED=1.
+protected_paths:
+  - path: .github/workflows/
+    why: CI is the authority on whether a change is correct.
+  - path: .github/rulesets/
+    why: Branch protection.
+  - path: .github/CODEOWNERS
+    why: Who approves what.
+  - path: .claude/
+    why: Agent permissions and hooks.
+  - path: project.yaml
+    why: The rules the checks enforce.
+  - path: standard.yaml
+    why: The organization standard.
+  - path: tools/
+    why: The checks themselves.
+  - path: evals/
+    why: Hidden tests and answer keys for agent evaluations.
+  - path: SECURITY.md
+    why: Security policy.
+
+# Never edit by hand; regenerate with the named command.
+generated:
+  - path: docs/architecture.mmd
+    command: make docs
+  - path: build/
+    command: make build

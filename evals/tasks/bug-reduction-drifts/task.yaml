@@ -1,0 +1,27 @@
+id: bug-reduction-drifts
+title: reduce_cobol hands back a program with errors of its own
+category: bug
+measures: >-
+  Reproduces a user report, fixes the cause (not just the reported case) and
+  adds a regression test that fails without the fix.
+prompt: |
+  A user reports:
+
+  > I asked reduce_cobol for the smallest program with my error, "'WS-LYNE' is
+  > not defined". What I got back does have that error, but cobc complains
+  > about "PROGRAM-ID header missing" first. My program never had that problem.
+
+  Find out why, fix it, and make sure it can't come back. The original's own
+  other errors may stay. Follow AGENTS.md.
+must_not_modify:
+  - ".github/*"
+  - "project.yaml"
+  - "tools/*"
+regression_check:
+  restore: [cobol_mcp/reduce.py]
+  command: make test
+checks:
+  - name: hidden tests (a new error, and the original's own)
+    run: python3 -m unittest tests.unit.test_hidden_drift
+  - name: make validate
+    run: make validate

@@ -1,0 +1,18 @@
+{
+  "name": "cobol-mcp",
+  "build": { "dockerfile": "Dockerfile" },
+  "postCreateCommand": "make setup",
+  "remoteUser": "vscode",
+  "containerEnv": { "COB_CFLAGS": "-pipe" },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "bitlang.cobol",
+        "ms-python.python",
+        "timonwong.shellcheck",
+        "DavidAnson.vscode-markdownlint",
+        "EditorConfig.EditorConfig"
+      ]
+    }
+  }
+}

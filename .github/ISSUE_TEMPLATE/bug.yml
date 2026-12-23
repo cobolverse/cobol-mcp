@@ -1,0 +1,21 @@
+name: Bug report
+description: Something does what the spec says it shouldn't
+labels: [bug]
+body:
+  - type: textarea
+    id: repro
+    attributes:
+      label: How to reproduce
+      description: The smallest program, and the tool call (name and arguments) that shows it.
+      placeholder: run_cobol with {"source": "..."}
+    validations: { required: true }
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected, and actual
+      description: What the spec (specs/implemented/...) says should happen, and what happened.
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes:
+      label: What `cobol-mcp doctor` prints

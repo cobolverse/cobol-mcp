@@ -1,0 +1,9 @@
+default: true
+MD013: false        # line length: prose wraps where it reads best
+MD024:
+  siblings_only: true
+MD033: false        # inline HTML (badges, <small>)
+MD041: false        # front matter before the first heading (skills, specs)
+MD025:
+  front_matter_title: ""  # specs and skills carry a `title:` in front matter AND an H1
+MD060: false        # table pipe spacing: `|---|` tables are fine

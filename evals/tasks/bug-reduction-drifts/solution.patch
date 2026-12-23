@@ -1,0 +1,104 @@
+diff --git b/cobol_mcp/reduce.py a/cobol_mcp/reduce.py
+index 4305e3d..cf4e19e 100644
+--- b/cobol_mcp/reduce.py
++++ a/cobol_mcp/reduce.py
+@@ -75,7 +75,8 @@ def examine(ws: Workspace, q: dict, ctx=None) -> tuple[bool, dict]:
+         b = make(names[0])
+         if b.ok:
+             return False, {"why": f"{names[0]} accepts the program"}
+-        return _said(match, [e["message"] for e in b.errors] or [b.output])
++        return _turned_down(match, q.get("also"),
++                            [e["message"] for e in b.errors] or [b.output])
+ 
+     if kind == "only_one_rejects":
+         good, bad = make(names[0]), make(names[1])
+@@ -83,7 +84,8 @@ def examine(ws: Workspace, q: dict, ctx=None) -> tuple[bool, dict]:
+             return False, {"why": f"{names[0]} rejects the program too"}
+         if bad.ok:
+             return False, {"why": f"{names[1]} accepts the program"}
+-        return _said(match, [e["message"] for e in bad.errors]
++        return _turned_down(match, q.get("also"),
++                            [e["message"] for e in bad.errors]
+                             or [bad.output])
+ 
+     first = make(names[0])
+@@ -137,6 +139,19 @@ def _first(b: compilers.Build) -> str:
+     return b.errors[0]["message"] if b.errors else b.output[:300]
+ 
+ 
++def _turned_down(match, also, messages: list[str]) -> tuple[bool, dict]:
++    """A smaller program may lose errors, but not gain new ones."""
++    shows, facts = _said(match, messages)
++    if shows and also is None:
++        facts["also"] = sorted({pin(m) for m in messages})
++    elif shows:
++        for m in messages:
++            if not match.search(m) and not any(re.fullmatch(p, m, re.S)
++                                               for p in also):
++                return False, {"why": "it has a new error", "saw": m}
++    return shows, facts
++
++
+ def _said(match, messages: list[str], strip=False) -> tuple[bool, dict]:
+     if match is None:
+         text = messages[0]
+@@ -171,7 +186,7 @@ def reduce(ws: Workspace, q: dict, seconds: float, jobs: int,
+         raise ToolError("nothing to reduce: " + facts.pop("why")
+                         + "".join(f"\n{k}: {v}" for k, v in facts.items()))
+     # Hold on to this problem, so it can't turn into an easier one.
+-    q = {**q, **{k: facts[k] for k in ("match", "shape")
++    q = {**q, **{k: facts[k] for k in ("match", "shape", "also")
+                 if k in facts}}
+     before = ws.text
+     best = ws.dir / "best.cbl"
+diff --git b/specs/implemented/cobol-mcp/DESIGN.md a/specs/implemented/cobol-mcp/DESIGN.md
+index 2cf0a0c..a916e8a 100644
+--- b/specs/implemented/cobol-mcp/DESIGN.md
++++ a/specs/implemented/cobol-mcp/DESIGN.md
+@@ -31,6 +31,6 @@ What the server relies on. `tests/e2e/` checks it with the real ones.
+ - **A program does harm.** Limits on the host, a container without a network for
+   the rest, and tool annotations so that clients can ask first.
+ - **A tool fails and the program looks fine.** TC-LINT-002 and TC-DIFF-001.
+-- **A reduction drifts to another problem.** TC-RED-001, TC-RED-002 and
++- **A reduction drifts to another problem.** TC-RED-001 to TC-RED-003 and
+   TC-REDUCE-002.
+ - **Something keeps running.** TC-RUN-002, TC-MCP-013 and TC-MCP-014.
+diff --git b/specs/implemented/cobol-mcp/TEST-CASES.md a/specs/implemented/cobol-mcp/TEST-CASES.md
+index 5f71342..0e1a5d6 100644
+--- b/specs/implemented/cobol-mcp/TEST-CASES.md
++++ a/specs/implemented/cobol-mcp/TEST-CASES.md
+@@ -34,6 +34,7 @@ has one. Paths are under `tests/`.
+ | TC-ARG-002 | Very long output | both ends are kept | `unit/test_parts.py` |
+ | TC-RED-001 | The message, after renaming and shrinking | still matches; another one doesn't | `unit/test_parts.py` |
+ | TC-RED-002 | A difference between two outputs | compared by kind, not by value | `unit/test_parts.py` |
++| TC-RED-003 | A smaller program with an error the original didn't have | refused | `unit/test_parts.py` |
+ | TC-FLOW-001 | PERFORM | the paragraph returns; the next one doesn't run | `unit/test_parts.py` |
+ | TC-FLOW-002 | No STOP RUN | falls through is reported | `unit/test_parts.py` |
+ | TC-FLOW-003 | GO TO the exit of a PERFORM range | returns from it | `unit/test_parts.py` |
+diff --git b/tests/unit/test_parts.py a/tests/unit/test_parts.py
+index f45debc..f5884e5 100644
+--- b/tests/unit/test_parts.py
++++ a/tests/unit/test_parts.py
+@@ -169,6 +169,22 @@ class Reducing(unittest.TestCase):
+         self.assertNotEqual(reduce.shape("1", "-1"), reduce.shape("1", "2"))
+         self.assertEqual(reduce.shape("1", ""), ["9", "<nothing>"])
+ 
++    def test_no_new_errors(self):
++        """TC-RED-003"""
++        first = ["'X' is not defined", "syntax error, unexpected 7"]
++        shows, facts = reduce._turned_down(None, None, first)
++        self.assertTrue(shows)
++        match, also = re.compile(facts["match"]), facts["also"]
++        for messages, want in (
++                (["'Y' is not defined"], True),
++                (["syntax error, unexpected 9", "'Y' is not defined"], True),
++                (["syntax error, unexpected 9"], False),
++                (["PROGRAM-ID header missing", "'Y' is not defined"],
++                 False)):
++            with self.subTest(messages):
++                self.assertEqual(
++                    reduce._turned_down(match, also, messages)[0], want)
++
+ 
+ def para(name, *stmts):
+     return {"name": name, "pos": {"line": 1, "col": 8, "file": 0},

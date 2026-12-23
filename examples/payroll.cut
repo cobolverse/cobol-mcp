@@ -1,0 +1,14 @@
+      *> SPDX-License-Identifier: MIT
+       TESTSUITE "Pay"
+       PROGRAM "payroll.cbl"
+       TESTCASE "forty hours are not overtime"
+           MOVE 40 TO PAY-HOURS
+           MOVE 10 TO PAY-RATE
+           PERFORM COMPUTE-PAY THRU COMPUTE-PAY-EXIT
+           EXPECT PAY-GROSS TO BE 400
+           EXPECT PAY-FLAG TO BE "N"
+       TESTCASE "overtime is time and a half"
+           MOVE 44 TO PAY-HOURS
+           MOVE 10 TO PAY-RATE
+           PERFORM COMPUTE-PAY THRU COMPUTE-PAY-EXIT
+           EXPECT PAY-GROSS TO BE 460

@@ -1,0 +1,11 @@
+* text=auto eol=lf
+*.patch -text
+evals/**/hidden/** -diff linguist-generated
+*.woff2 binary
+*.png binary
+.claude/skills/** linguist-generated
+.claude/agents/** linguist-generated
+docs/architecture.mmd linguist-generated
+*.cbl linguist-language=COBOL
+*.cpy linguist-language=COBOL
+*.cut linguist-language=COBOL

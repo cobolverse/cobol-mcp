@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/cobolverse/cobol-mcp/schemas/agent-run.schema.json",
+  "title": "Agent run report",
+  "description": "What an agent did in one task: who, what, which commands, which checks, which approvals (docs/OBSERVABILITY.md).",
+  "type": "object",
+  "required": ["schema", "agent", "task", "started_from", "files_modified",
+               "commands", "checks", "approvals", "written_at"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {"const": "agent-run/1"},
+    "agent": {
+      "type": "object",
+      "required": ["name", "model"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"type": "string", "minLength": 1, "description": "e.g. Claude Code, Copilot coding agent, Codex"},
+        "model": {"type": "string", "minLength": 1, "description": "e.g. claude-opus-5-5"},
+        "role": {"enum": ["architect", "developer", "tester", "reviewer", "other"]},
+        "session": {"type": "string", "description": "a link or id for the session's transcript, if there is one"}
+      }
+    },
+    "task": {
+      "type": "object",
+      "required": ["summary"],
+      "additionalProperties": false,
+      "properties": {
+        "summary": {"type": "string", "minLength": 5},
+        "spec": {"type": "string"},
+        "issue": {"type": "string"},
+        "requested_by": {"type": "string"}
+      }
+    },
+    "started_from": {"type": "string", "pattern": "^[0-9a-f]{7,64}$", "description": "commit the work started from"},
+    "head_at_report": {"type": "string", "pattern": "^[0-9a-f]{7,64}$"},
+    "files_modified": {"type": "array", "items": {"type": "string"}},
+    "commands": {
+      "type": "array",
+      "description": "shell commands run, in order (from build/agent-commands.jsonl when the agent's harness logs them)",
+      "items": {
+        "type": "object",
+        "required": ["command"],
+        "properties": {"time": {"type": "string"}, "command": {"type": "string"}, "interrupted": {"type": "boolean"}}
+      }
+    },
+    "commands_source": {"enum": ["hook-log", "self-reported", "none"]},
+    "checks": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "validate": {"type": ["object", "null"]},
+        "tests": {"type": ["object", "null"]},
+        "mutation": {"type": ["object", "null"]}
+      }
+    },
+    "permissions": {
+      "type": "array",
+      "description": "elevated permissions used, e.g. COB_ALLOW_PROTECTED",
+      "items": {"type": "string"}
+    },
+    "approvals": {
+      "type": "array",
+      "description": "human approvals the work relied on",
+      "items": {
+        "type": "object",
+        "required": ["by", "for"],
+        "properties": {"by": {"type": "string"}, "for": {"type": "string"}, "where": {"type": "string"}}
+      }
+    },
+    "limitations": {"type": "array", "items": {"type": "string"}},
+    "written_at": {"type": "string", "format": "date-time"}
+  }
+}
