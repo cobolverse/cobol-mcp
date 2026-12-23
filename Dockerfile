@@ -5,7 +5,7 @@
 #
 # Programs the tools run can then reach neither your files nor your network.
 # (ferrobol's code generator needs a newer Rust than Ubuntu has.)
-FROM rust:1.97-trixie AS ferrobol
+FROM rust:1.99-trixie AS ferrobol
 # ferrobol, main 2026-12-20
 ENV FERROBOL_REV=df4faefc7a58099d91de3d0aaebc856c2690804e
 RUN git init -q /src && cd /src \
