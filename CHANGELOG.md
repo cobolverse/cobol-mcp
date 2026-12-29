@@ -7,6 +7,8 @@ interfaces in `project.yaml` define what counts as breaking.
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-28
+
 ### Added
 
 - The server, for MCP revisions 2024-11-05 to 2026-07-28, with nine tools:
